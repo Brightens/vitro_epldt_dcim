@@ -1,4 +1,5 @@
 import os
+import re
 import time
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -33,6 +34,11 @@ DCIM_HEADER = {
 }
 
 PDU_TYPE = "PDU - Rackmount"
+DEFAULT_SITE = "UNKNOWN"
+
+# "2.32A" -> ("2.32", "A"), "0.55kVA" -> ("0.55", "kVA")
+_NUMBER_UNIT = re.compile(r"^\s*(-?[\d,]*\.?\d+)\s*([^\d\s]*)\s*$")
+
 
 # =========================================================
 # COMMON REQUEST
@@ -88,13 +94,32 @@ def props_to_dict(props: Optional[list[dict]]) -> dict:
 
 
 def to_decimal(value) -> Optional[Decimal]:
-    """Convert an API value to Decimal; blanks / junk become None."""
-    if value is None or str(value).strip() == "":
+    """'2.32A' -> 2.32, '0.55kVA' -> 0.55, 'A' / '' / None -> None."""
+    if value is None:
         return None
+
+    match = _NUMBER_UNIT.match(str(value))
+    if not match:
+        return None
+
     try:
-        return Decimal(str(value).strip())
+        return Decimal(match.group(1).replace(",", ""))
     except InvalidOperation:
         return None
+
+
+def to_kva(value) -> Optional[Decimal]:
+    """Apparent power always in kVA: '0.55kVA' -> 0.55, '550VA' -> 0.55."""
+    number = to_decimal(value)
+    if number is None:
+        return None
+
+    unit = _NUMBER_UNIT.match(str(value)).group(2).lower()
+    if unit == "va":
+        return number / 1000
+    if unit == "mva":
+        return number * 1000
+    return number  # kVA (or no unit)
 
 
 def to_dcim_models(
@@ -111,8 +136,8 @@ def to_dcim_models(
         records.append(
             model(
                 device_id=p.get("Name") or device_id,
-                site=p.get("Asset Tag"),
-                apparent_power=to_decimal(p.get("Apparent Power Total")),
+                site=p.get("Asset Tag") or DEFAULT_SITE,
+                apparent_power=to_kva(p.get("Apparent Power Total")),
                 input_current=to_decimal(p.get("Input Current")),
                 usage_date=usage_date,
             )
