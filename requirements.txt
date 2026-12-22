@@ -1,0 +1,5 @@
+requests
+python-dotenv
+sqlmodel
+sqlalchemy-utils
+psycopg[binary]
