@@ -33,8 +33,6 @@ DCIM_HEADER = {
 }
 
 PDU_TYPE = "PDU - Rackmount"
-DEFAULT_SITE = "UNKNOWN"
-
 
 # =========================================================
 # COMMON REQUEST
@@ -112,8 +110,8 @@ def to_dcim_models(
 
         records.append(
             model(
-                device_id=device_id,
-                site=p.get("Department") or DEFAULT_SITE,
+                device_id=p.get("Name") or device_id,
+                site=p.get("Asset Tag"),
                 apparent_power=to_decimal(p.get("Apparent Power Total")),
                 input_current=to_decimal(p.get("Input Current")),
                 usage_date=usage_date,

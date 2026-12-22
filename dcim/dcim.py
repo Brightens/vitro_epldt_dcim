@@ -55,7 +55,7 @@ def run_dcim() -> list[tuple[str, list[dict]]]:
     Returns [(uuid, props), ...].
     """
     devices = get_devices()
-    device_ids = extract_device_ids(devices)
+    device_ids = extract_device_ids(devices)[:10]
     total = len(device_ids)
     logger.info("Devices returned: %d | PDU - Rackmount: %d", len(devices), total)
 
